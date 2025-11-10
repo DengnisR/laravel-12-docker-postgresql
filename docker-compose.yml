@@ -1,0 +1,52 @@
+services:
+  app:
+    build:
+      context: ./
+      dockerfile: ./docker/php/Dockerfile
+    container_name: laravel-app
+    volumes:
+      - ./src:/var/www/html
+    ports:
+      - "8000:8000"
+      - "5173:5173"
+    working_dir: /var/www/html
+    networks:
+      - laravel
+
+  web:
+    image: nginx:latest
+    container_name: laravel-nginx
+    ports:
+      - "8081:80"
+    volumes:
+      - ./src:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - laravel
+
+  db:
+    image: postgres:15
+    container_name: laravel-db
+    environment:
+      TZ: America/Caracas  # Zona horaria para el contenedor
+      POSTGRES_DB: ${DB_DATABASE}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_USER: ${DB_USERNAME}
+      PGTZ: America/Caracas  # Zona horaria específica de PostgreSQL
+    volumes:
+      - postgresdata:/var/lib/postgresql/data
+      - ./docker/postgres:/etc/postgresql/conf.d
+      - ./docker/schema:/schema
+      - /usr/share/zoneinfo:/usr/share/zoneinfo:ro  # Monta zonas horarias del host
+    ports:
+      - "5432:5432"
+    networks:
+      - laravel
+
+volumes:
+  postgresdata:
+
+networks:
+  laravel:
